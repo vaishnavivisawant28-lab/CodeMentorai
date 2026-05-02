@@ -10,10 +10,16 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication endpoints
   - name: analyses
     description: Code analysis sessions
+  - name: projects
+    description: Code repository projects
   - name: openai
     description: AI streaming endpoints
+  - name: execution
+    description: Code execution endpoints
 paths:
   /healthz:
     get:
@@ -28,6 +34,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/user:
+    get:
+      operationId: getCurrentAuthUser
+      tags: [auth]
+      summary: Get currently authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Not authenticated
 
   /analyses:
     get:
@@ -90,6 +111,29 @@ paths:
                 $ref: "#/components/schemas/Analysis"
         "404":
           description: Not found
+    patch:
+      operationId: updateAnalysisCode
+      tags: [analyses]
+      summary: Update the code of an analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAnalysisCodeBody"
+      responses:
+        "200":
+          description: Updated analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
     delete:
       operationId: deleteAnalysis
       tags: [analyses]
@@ -136,6 +180,130 @@ paths:
               schema:
                 $ref: "#/components/schemas/AnalysisList"
 
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List projects (public ones, or all if authenticated)
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: mine
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectList"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a new project (requires auth)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectBody"
+      responses:
+        "201":
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "401":
+          description: Not authenticated
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get a single project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update a project (owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectBody"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete a project (owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /execute:
+    post:
+      operationId: executeCode
+      tags: [execution]
+      summary: Execute code and return output
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExecuteCodeBody"
+      responses:
+        "200":
+          description: Execution result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExecuteCodeResult"
+
   /openai/analyses/{id}/analyze:
     post:
       operationId: streamAnalysis
@@ -171,6 +339,26 @@ components:
       required:
         - status
 
+    AuthUser:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          nullable: true
+        firstName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+          nullable: true
+        profileImageUrl:
+          type: string
+          nullable: true
+      required:
+        - id
+
     Analysis:
       type: object
       properties:
@@ -189,6 +377,15 @@ components:
           type: string
           nullable: true
         optimizations:
+          type: string
+          nullable: true
+        rootCause:
+          type: string
+          nullable: true
+        fixes:
+          type: string
+          nullable: true
+        suggestions:
           type: string
           nullable: true
         status:
@@ -236,12 +433,22 @@ components:
         - code
         - language
 
+    UpdateAnalysisCodeBody:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+      required:
+        - code
+
     StreamAnalysisBody:
       type: object
       properties:
         focusArea:
           type: string
-          enum: [all, explanation, issues, optimizations]
+          enum: [all, explanation, issues, optimizations, rootcause, fixes, suggestions]
           default: all
       required:
         - focusArea
@@ -275,3 +482,111 @@ components:
         - pending
         - byLanguage
         - recentCount
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+          nullable: true
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        code:
+          type: string
+        language:
+          type: string
+        isPublic:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - code
+        - language
+        - isPublic
+        - createdAt
+        - updatedAt
+
+    ProjectList:
+      type: object
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+        total:
+          type: integer
+      required:
+        - projects
+        - total
+
+    CreateProjectBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        code:
+          type: string
+        language:
+          type: string
+        isPublic:
+          type: boolean
+          default: false
+      required:
+        - title
+        - code
+        - language
+
+    UpdateProjectBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        code:
+          type: string
+        language:
+          type: string
+        isPublic:
+          type: boolean
+
+    ExecuteCodeBody:
+      type: object
+      properties:
+        code:
+          type: string
+        language:
+          type: string
+      required:
+        - code
+        - language
+
+    ExecuteCodeResult:
+      type: object
+      properties:
+        stdout:
+          type: string
+        stderr:
+          type: string
+        exitCode:
+          type: integer
+        timedOut:
+          type: boolean
+      required:
+        - stdout
+        - stderr
+        - exitCode
+        - timedOut

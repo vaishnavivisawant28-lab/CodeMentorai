@@ -8,6 +8,8 @@ import {
   GetAnalysisParams,
   DeleteAnalysisParams,
   GetRecentAnalysesQueryParams,
+  UpdateAnalysisCodeBody,
+  UpdateAnalysisCodeParams,
 } from "@workspace/api-zod";
 
 const router = Router();
@@ -144,7 +146,52 @@ router.get("/analyses/:id", async (req, res) => {
 
     res.json(analysis);
   } catch (err) {
-    req.log.error({ err }, "Failed to get analysis" );
+    req.log.error({ err }, "Failed to get analysis");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// PATCH /api/analyses/:id (update code and reset status)
+router.patch("/analyses/:id", async (req, res) => {
+  try {
+    const params = UpdateAnalysisCodeParams.safeParse({ id: Number(req.params.id) });
+    if (!params.success) {
+      res.status(400).json({ error: "Invalid id" });
+      return;
+    }
+    const body = UpdateAnalysisCodeBody.safeParse(req.body);
+    if (!body.success) {
+      res.status(400).json({ error: "Invalid request body" });
+      return;
+    }
+
+    const updates: Record<string, unknown> = {
+      code: body.data.code,
+      status: "pending",
+      explanation: null,
+      issues: null,
+      optimizations: null,
+      rootCause: null,
+      fixes: null,
+      suggestions: null,
+      updatedAt: new Date(),
+    };
+    if (body.data.title) updates.title = body.data.title;
+
+    const [analysis] = await db
+      .update(analysesTable)
+      .set(updates)
+      .where(eq(analysesTable.id, params.data.id))
+      .returning();
+
+    if (!analysis) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+
+    res.json(analysis);
+  } catch (err) {
+    req.log.error({ err }, "Failed to update analysis");
     res.status(500).json({ error: "Internal server error" });
   }
 });

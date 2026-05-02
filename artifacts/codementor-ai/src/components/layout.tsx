@@ -1,6 +1,16 @@
 import { Link, useLocation } from "wouter";
-import { Code2, History, Sparkles, ChevronRight } from "lucide-react";
+import { Code2, History, Sparkles, ChevronRight, FolderGit2, LogIn, LogOut, User } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@workspace/replit-auth-web";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface NavItemProps {
   href: string;
@@ -13,7 +23,6 @@ function NavItem({ href, icon, label, active }: NavItemProps) {
   return (
     <Link href={href}>
       <div
-        data-testid={`nav-${label.toLowerCase()}`}
         className={cn(
           "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-all duration-150 cursor-pointer group",
           active
@@ -37,6 +46,11 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
+  const { user, isAuthenticated, isLoading, login, logout } = useAuth();
+
+  const initials = user
+    ? `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}`.toUpperCase() || user.email?.[0]?.toUpperCase() || "U"
+    : "U";
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
@@ -44,38 +58,64 @@ export default function Layout({ children }: LayoutProps) {
       <aside className="w-56 flex-shrink-0 bg-sidebar border-r border-sidebar-border flex flex-col">
         {/* Logo */}
         <div className="h-14 flex items-center px-4 border-b border-sidebar-border">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center">
-              <Sparkles className="h-4 w-4 text-primary-foreground" />
+          <Link href="/">
+            <div className="flex items-center gap-2.5 cursor-pointer">
+              <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center">
+                <Sparkles className="h-4 w-4 text-primary-foreground" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-foreground leading-none">CodeMentor</p>
+                <p className="text-[10px] text-primary font-medium leading-none mt-0.5">AI</p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-bold text-foreground leading-none">CodeMentor</p>
-              <p className="text-[10px] text-primary font-medium leading-none mt-0.5">AI</p>
-            </div>
-          </div>
+          </Link>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-3 space-y-1" data-testid="sidebar-nav">
-          <NavItem
-            href="/"
-            icon={<Code2 className="h-4 w-4" />}
-            label="Workspace"
-            active={location === "/"}
-          />
-          <NavItem
-            href="/history"
-            icon={<History className="h-4 w-4" />}
-            label="History"
-            active={location === "/history"}
-          />
+        <nav className="flex-1 p-3 space-y-1">
+          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-3 mb-2 mt-1">Analyze</p>
+          <NavItem href="/" icon={<Code2 className="h-4 w-4" />} label="Workspace" active={location === "/"} />
+          <NavItem href="/history" icon={<History className="h-4 w-4" />} label="History" active={location === "/history"} />
+
+          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-3 mb-2 mt-4">Repository</p>
+          <NavItem href="/projects" icon={<FolderGit2 className="h-4 w-4" />} label="Projects" active={location.startsWith("/projects")} />
         </nav>
 
-        {/* Footer */}
+        {/* Footer: auth */}
         <div className="p-3 border-t border-sidebar-border">
-          <p className="text-[10px] text-muted-foreground text-center">
-            Powered by GPT-5
-          </p>
+          {isLoading ? (
+            <div className="h-9 rounded-md bg-muted animate-pulse" />
+          ) : isAuthenticated && user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="w-full h-9 px-2 justify-start gap-2 text-sm">
+                  <Avatar className="h-6 w-6">
+                    <AvatarImage src={user.profileImageUrl ?? undefined} />
+                    <AvatarFallback className="text-[10px] bg-primary text-primary-foreground">{initials}</AvatarFallback>
+                  </Avatar>
+                  <span className="truncate text-foreground font-medium">
+                    {user.firstName ?? user.email ?? "Account"}
+                  </span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" side="top" className="w-48">
+                <DropdownMenuItem className="gap-2 text-xs text-muted-foreground" disabled>
+                  <User className="h-3.5 w-3.5" />
+                  {user.email ?? user.id}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="gap-2 text-destructive" onClick={logout}>
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button variant="outline" size="sm" className="w-full h-8 text-xs gap-1.5" onClick={login}>
+              <LogIn className="h-3.5 w-3.5" />
+              Sign in
+            </Button>
+          )}
         </div>
       </aside>
 

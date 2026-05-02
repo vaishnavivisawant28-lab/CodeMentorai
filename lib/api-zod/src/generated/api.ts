@@ -16,6 +16,17 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary Get currently authenticated user
+ */
+export const GetCurrentAuthUserResponse = zod.object({
+  id: zod.string(),
+  email: zod.string().nullish(),
+  firstName: zod.string().nullish(),
+  lastName: zod.string().nullish(),
+  profileImageUrl: zod.string().nullish(),
+});
+
+/**
  * @summary List all analyses
  */
 export const listAnalysesQueryLimitDefault = 20;
@@ -36,6 +47,9 @@ export const ListAnalysesResponse = zod.object({
       explanation: zod.string().nullish(),
       issues: zod.string().nullish(),
       optimizations: zod.string().nullish(),
+      rootCause: zod.string().nullish(),
+      fixes: zod.string().nullish(),
+      suggestions: zod.string().nullish(),
       status: zod.enum(["pending", "analyzing", "completed", "failed"]),
       createdAt: zod.coerce.date(),
       updatedAt: zod.coerce.date(),
@@ -68,6 +82,37 @@ export const GetAnalysisResponse = zod.object({
   explanation: zod.string().nullish(),
   issues: zod.string().nullish(),
   optimizations: zod.string().nullish(),
+  rootCause: zod.string().nullish(),
+  fixes: zod.string().nullish(),
+  suggestions: zod.string().nullish(),
+  status: zod.enum(["pending", "analyzing", "completed", "failed"]),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Update the code of an analysis
+ */
+export const UpdateAnalysisCodeParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateAnalysisCodeBody = zod.object({
+  code: zod.string(),
+  title: zod.string().optional(),
+});
+
+export const UpdateAnalysisCodeResponse = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  code: zod.string(),
+  language: zod.string(),
+  explanation: zod.string().nullish(),
+  issues: zod.string().nullish(),
+  optimizations: zod.string().nullish(),
+  rootCause: zod.string().nullish(),
+  fixes: zod.string().nullish(),
+  suggestions: zod.string().nullish(),
   status: zod.enum(["pending", "analyzing", "completed", "failed"]),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
@@ -115,12 +160,126 @@ export const GetRecentAnalysesResponse = zod.object({
       explanation: zod.string().nullish(),
       issues: zod.string().nullish(),
       optimizations: zod.string().nullish(),
+      rootCause: zod.string().nullish(),
+      fixes: zod.string().nullish(),
+      suggestions: zod.string().nullish(),
       status: zod.enum(["pending", "analyzing", "completed", "failed"]),
       createdAt: zod.coerce.date(),
       updatedAt: zod.coerce.date(),
     }),
   ),
   total: zod.number(),
+});
+
+/**
+ * @summary List projects (public ones, or all if authenticated)
+ */
+export const listProjectsQueryLimitDefault = 20;
+export const listProjectsQueryOffsetDefault = 0;
+export const listProjectsQueryMineDefault = false;
+
+export const ListProjectsQueryParams = zod.object({
+  limit: zod.coerce.number().default(listProjectsQueryLimitDefault),
+  offset: zod.coerce.number().default(listProjectsQueryOffsetDefault),
+  mine: zod.coerce.boolean().default(listProjectsQueryMineDefault),
+});
+
+export const ListProjectsResponse = zod.object({
+  projects: zod.array(
+    zod.object({
+      id: zod.number(),
+      userId: zod.string().nullish(),
+      title: zod.string(),
+      description: zod.string().nullish(),
+      code: zod.string(),
+      language: zod.string(),
+      isPublic: zod.boolean(),
+      createdAt: zod.coerce.date(),
+      updatedAt: zod.coerce.date(),
+    }),
+  ),
+  total: zod.number(),
+});
+
+/**
+ * @summary Create a new project (requires auth)
+ */
+export const createProjectBodyIsPublicDefault = false;
+
+export const CreateProjectBody = zod.object({
+  title: zod.string(),
+  description: zod.string().optional(),
+  code: zod.string(),
+  language: zod.string(),
+  isPublic: zod.boolean().default(createProjectBodyIsPublicDefault),
+});
+
+/**
+ * @summary Get a single project
+ */
+export const GetProjectParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetProjectResponse = zod.object({
+  id: zod.number(),
+  userId: zod.string().nullish(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  code: zod.string(),
+  language: zod.string(),
+  isPublic: zod.boolean(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Update a project (owner only)
+ */
+export const UpdateProjectParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateProjectBody = zod.object({
+  title: zod.string().optional(),
+  description: zod.string().optional(),
+  code: zod.string().optional(),
+  language: zod.string().optional(),
+  isPublic: zod.boolean().optional(),
+});
+
+export const UpdateProjectResponse = zod.object({
+  id: zod.number(),
+  userId: zod.string().nullish(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  code: zod.string(),
+  language: zod.string(),
+  isPublic: zod.boolean(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a project (owner only)
+ */
+export const DeleteProjectParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Execute code and return output
+ */
+export const ExecuteCodeBody = zod.object({
+  code: zod.string(),
+  language: zod.string(),
+});
+
+export const ExecuteCodeResponse = zod.object({
+  stdout: zod.string(),
+  stderr: zod.string(),
+  exitCode: zod.number(),
+  timedOut: zod.boolean(),
 });
 
 /**
@@ -134,6 +293,14 @@ export const streamAnalysisBodyFocusAreaDefault = `all`;
 
 export const StreamAnalysisBody = zod.object({
   focusArea: zod
-    .enum(["all", "explanation", "issues", "optimizations"])
+    .enum([
+      "all",
+      "explanation",
+      "issues",
+      "optimizations",
+      "rootcause",
+      "fixes",
+      "suggestions",
+    ])
     .default(streamAnalysisBodyFocusAreaDefault),
 });

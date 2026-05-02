@@ -9,6 +9,14 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface AuthUser {
+  id: string;
+  email?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  profileImageUrl?: string | null;
+}
+
 export type AnalysisStatus =
   (typeof AnalysisStatus)[keyof typeof AnalysisStatus];
 
@@ -27,6 +35,9 @@ export interface Analysis {
   explanation?: string | null;
   issues?: string | null;
   optimizations?: string | null;
+  rootCause?: string | null;
+  fixes?: string | null;
+  suggestions?: string | null;
   status: AnalysisStatus;
   createdAt: string;
   updatedAt: string;
@@ -43,6 +54,11 @@ export interface CreateAnalysisBody {
   language: string;
 }
 
+export interface UpdateAnalysisCodeBody {
+  code: string;
+  title?: string;
+}
+
 export type StreamAnalysisBodyFocusArea =
   (typeof StreamAnalysisBodyFocusArea)[keyof typeof StreamAnalysisBodyFocusArea];
 
@@ -51,6 +67,9 @@ export const StreamAnalysisBodyFocusArea = {
   explanation: "explanation",
   issues: "issues",
   optimizations: "optimizations",
+  rootcause: "rootcause",
+  fixes: "fixes",
+  suggestions: "suggestions",
 } as const;
 
 export interface StreamAnalysisBody {
@@ -70,6 +89,51 @@ export interface AnalysisStats {
   recentCount: number;
 }
 
+export interface Project {
+  id: number;
+  userId?: string | null;
+  title: string;
+  description?: string | null;
+  code: string;
+  language: string;
+  isPublic: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectList {
+  projects: Project[];
+  total: number;
+}
+
+export interface CreateProjectBody {
+  title: string;
+  description?: string;
+  code: string;
+  language: string;
+  isPublic?: boolean;
+}
+
+export interface UpdateProjectBody {
+  title?: string;
+  description?: string;
+  code?: string;
+  language?: string;
+  isPublic?: boolean;
+}
+
+export interface ExecuteCodeBody {
+  code: string;
+  language: string;
+}
+
+export interface ExecuteCodeResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+  timedOut: boolean;
+}
+
 export type ListAnalysesParams = {
   limit?: number;
   offset?: number;
@@ -77,4 +141,10 @@ export type ListAnalysesParams = {
 
 export type GetRecentAnalysesParams = {
   limit?: number;
+};
+
+export type ListProjectsParams = {
+  limit?: number;
+  offset?: number;
+  mine?: boolean;
 };
