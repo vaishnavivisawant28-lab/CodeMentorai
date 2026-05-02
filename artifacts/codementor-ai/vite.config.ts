@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { readFileSync } from "node:fs";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 const rawPort = process.env.PORT;
@@ -26,6 +27,15 @@ if (!basePath) {
   );
 }
 
+// Read version.json from workspace root
+const versionPath = path.resolve(import.meta.dirname, "../../version.json");
+let buildVersion = { major: 1, minor: 0, patch: 0, build: 0, lastBuilt: "" };
+try {
+  buildVersion = JSON.parse(readFileSync(versionPath, "utf8"));
+} catch {
+  // version.json may not exist in early dev, fall back to defaults
+}
+
 export default defineConfig({
   base: basePath,
   plugins: [
@@ -46,6 +56,13 @@ export default defineConfig({
         ]
       : []),
   ],
+  define: {
+    __BUILD_MAJOR__: buildVersion.major,
+    __BUILD_MINOR__: buildVersion.minor,
+    __BUILD_PATCH__: buildVersion.patch,
+    __BUILD_NUMBER__: buildVersion.build,
+    __BUILD_DATE__: JSON.stringify(buildVersion.lastBuilt),
+  },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),

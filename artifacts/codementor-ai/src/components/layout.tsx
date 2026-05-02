@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Code2, History, Sparkles, ChevronRight, FolderGit2, LogIn, LogOut, User } from "lucide-react";
+import { Code2, History, Sparkles, ChevronRight, FolderGit2, LogIn, LogOut, User, Hammer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -11,6 +11,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+declare const __BUILD_MAJOR__: number;
+declare const __BUILD_MINOR__: number;
+declare const __BUILD_PATCH__: number;
+declare const __BUILD_NUMBER__: number;
+declare const __BUILD_DATE__: string;
+
+const BUILD_VERSION = `${__BUILD_MAJOR__}.${__BUILD_MINOR__}.${__BUILD_PATCH__}`;
+const BUILD_NUMBER = __BUILD_NUMBER__;
+const BUILD_DATE = __BUILD_DATE__;
 
 interface NavItemProps {
   href: string;
@@ -52,6 +68,15 @@ export default function Layout({ children }: LayoutProps) {
     ? `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}`.toUpperCase() || user.email?.[0]?.toUpperCase() || "U"
     : "U";
 
+  const builtAt = BUILD_DATE
+    ? new Date(BUILD_DATE).toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "–";
+
   return (
     <div className="flex h-screen bg-background overflow-hidden">
       {/* Sidebar */}
@@ -81,8 +106,26 @@ export default function Layout({ children }: LayoutProps) {
           <NavItem href="/projects" icon={<FolderGit2 className="h-4 w-4" />} label="Projects" active={location.startsWith("/projects")} />
         </nav>
 
+        {/* Build badge */}
+        <TooltipProvider delayDuration={200}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="mx-3 mb-2 flex items-center gap-1.5 px-2 py-1 rounded bg-muted/40 border border-border/40 cursor-default select-none">
+                <Hammer className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                <span className="text-[10px] font-mono text-muted-foreground truncate">
+                  v{BUILD_VERSION} <span className="text-primary font-semibold">#{BUILD_NUMBER}</span>
+                </span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="right" className="text-xs">
+              <p className="font-semibold">v{BUILD_VERSION} build {BUILD_NUMBER}</p>
+              <p className="text-muted-foreground">Built {builtAt}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+
         {/* Footer: auth */}
-        <div className="p-3 border-t border-sidebar-border">
+        <div className="p-3 pt-0 border-t border-sidebar-border">
           {isLoading ? (
             <div className="h-9 rounded-md bg-muted animate-pulse" />
           ) : isAuthenticated && user ? (
