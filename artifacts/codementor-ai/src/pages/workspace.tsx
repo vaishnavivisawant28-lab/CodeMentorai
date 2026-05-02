@@ -117,54 +117,55 @@ export default function WorkspacePage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="flex-shrink-0 h-14 border-b border-border flex items-center px-6 gap-4">
-        <Code2 className="h-4 w-4 text-primary" />
-        <h1 className="text-sm font-semibold text-foreground">Code Analysis Workspace</h1>
-        <span className="text-[11px] text-muted-foreground border border-border rounded px-2 py-0.5">
+      <div className="flex-shrink-0 h-12 md:h-14 border-b border-border flex items-center px-3 md:px-6 gap-3">
+        <Code2 className="h-4 w-4 text-primary flex-shrink-0" />
+        <h1 className="text-sm font-semibold text-foreground">Workspace</h1>
+        <span className="hidden sm:block text-[11px] text-muted-foreground border border-border rounded px-2 py-0.5 truncate">
           Paste buggy code → get errors, root causes & fixes
         </span>
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <div className="max-w-5xl mx-auto p-6 space-y-5">
-          {/* Stats Row */}
-          <div className="grid grid-cols-4 gap-3">
+        <div className="max-w-5xl mx-auto p-3 md:p-6 space-y-4">
+
+          {/* Stats Row — 2 cols on mobile, 4 on desktop */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
             {statsLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="bg-card border border-border rounded-lg p-4">
-                  <Skeleton className="h-4 w-16 mb-2" />
-                  <Skeleton className="h-6 w-10" />
+                <div key={i} className="bg-card border border-border rounded-lg p-3 md:p-4">
+                  <Skeleton className="h-3 w-12 mb-2" />
+                  <Skeleton className="h-6 w-8" />
                 </div>
               ))
             ) : (
               <>
-                <div className="bg-card border border-border rounded-lg p-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Layers className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Total</span>
+                <div className="bg-card border border-border rounded-lg p-3 md:p-4">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <Layers className="h-3 w-3 text-muted-foreground" />
+                    <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Total</span>
                   </div>
-                  <p className="text-2xl font-bold text-foreground">{stats?.total ?? 0}</p>
+                  <p className="text-xl md:text-2xl font-bold text-foreground">{stats?.total ?? 0}</p>
                 </div>
-                <div className="bg-card border border-border rounded-lg p-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-green-400" />
-                    <span className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Completed</span>
+                <div className="bg-card border border-border rounded-lg p-3 md:p-4">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <CheckCircle2 className="h-3 w-3 text-green-400" />
+                    <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Done</span>
                   </div>
-                  <p className="text-2xl font-bold text-foreground">{stats?.completed ?? 0}</p>
+                  <p className="text-xl md:text-2xl font-bold text-foreground">{stats?.completed ?? 0}</p>
                 </div>
-                <div className="bg-card border border-border rounded-lg p-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Pending</span>
+                <div className="bg-card border border-border rounded-lg p-3 md:p-4">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <Clock className="h-3 w-3 text-muted-foreground" />
+                    <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Pending</span>
                   </div>
-                  <p className="text-2xl font-bold text-foreground">{stats?.pending ?? 0}</p>
+                  <p className="text-xl md:text-2xl font-bold text-foreground">{stats?.pending ?? 0}</p>
                 </div>
-                <div className="bg-card border border-border rounded-lg p-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <TrendingUp className="h-3.5 w-3.5 text-primary" />
-                    <span className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">This Week</span>
+                <div className="bg-card border border-border rounded-lg p-3 md:p-4">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <TrendingUp className="h-3 w-3 text-primary" />
+                    <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">This Week</span>
                   </div>
-                  <p className="text-2xl font-bold text-foreground">{stats?.recentCount ?? 0}</p>
+                  <p className="text-xl md:text-2xl font-bold text-foreground">{stats?.recentCount ?? 0}</p>
                 </div>
               </>
             )}
@@ -173,7 +174,7 @@ export default function WorkspacePage() {
           {/* Main Editor Panel */}
           <div className="bg-card border border-border rounded-lg overflow-hidden">
             {/* Top bar */}
-            <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-muted/30">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 px-3 py-2.5 border-b border-border bg-muted/30">
               <Input
                 placeholder="Analysis title (optional)"
                 value={title}
@@ -181,7 +182,7 @@ export default function WorkspacePage() {
                 className="flex-1 h-8 text-sm bg-background border-border"
               />
               <Select value={language} onValueChange={handleLanguageChange}>
-                <SelectTrigger className="w-36 h-8 text-sm bg-background border-border">
+                <SelectTrigger className="w-full sm:w-36 h-8 text-sm bg-background border-border">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -192,8 +193,8 @@ export default function WorkspacePage() {
               </Select>
             </div>
 
-            {/* Monaco editor */}
-            <div className="h-72">
+            {/* Monaco editor — shorter on mobile */}
+            <div className="h-52 md:h-72">
               <CodeEditor
                 value={code}
                 language={language}
@@ -203,17 +204,17 @@ export default function WorkspacePage() {
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/20">
-              <p className="text-[11px] text-muted-foreground">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-3 py-2.5 border-t border-border bg-muted/20">
+              <p className="text-[10px] md:text-[11px] text-muted-foreground leading-snug">
                 {code.length > 0
-                  ? `${code.split("\n").length} lines · ${code.length} chars · AI will detect errors, root causes & suggest fixes`
+                  ? `${code.split("\n").length} lines · ${code.length} chars`
                   : "Paste or write code above"}
               </p>
               <Button
                 onClick={handleSubmit}
                 disabled={createAnalysis.isPending || !code.trim()}
                 size="sm"
-                className="gap-2 h-8"
+                className="gap-2 h-8 w-full sm:w-auto"
               >
                 {createAnalysis.isPending ? (
                   <>Submitting...</>
@@ -260,10 +261,10 @@ export default function WorkspacePage() {
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2 flex-shrink-0 ml-3">
+                        <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
                           <LanguageBadge language={a.language} />
                           <StatusBadge status={a.status} />
-                          <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                          <ArrowRight className="h-3.5 w-3.5 text-muted-foreground hidden sm:block opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
                       </div>
                     ))}
@@ -273,7 +274,7 @@ export default function WorkspacePage() {
 
           {/* Language distribution */}
           {stats?.byLanguage && stats.byLanguage.length > 0 && (
-            <div className="bg-card border border-border rounded-lg p-4">
+            <div className="bg-card border border-border rounded-lg p-3 md:p-4">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Language Distribution</h3>
               <div className="flex flex-wrap gap-2">
                 {stats.byLanguage.map((item) => (

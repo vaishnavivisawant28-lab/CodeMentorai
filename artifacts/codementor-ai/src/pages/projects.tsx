@@ -45,7 +45,7 @@ const LANGUAGES = [
 
 function LoginPrompt({ login }: { login: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center h-64 text-center px-8">
+    <div className="flex flex-col items-center justify-center h-64 text-center px-6">
       <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
         <FolderGit2 className="h-6 w-6 text-primary" />
       </div>
@@ -71,7 +71,6 @@ export default function ProjectsPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
-  // Create form state
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newCode, setNewCode] = useState("// Write your code here\n");
@@ -129,63 +128,109 @@ export default function ProjectsPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="flex-shrink-0 h-14 border-b border-border flex items-center px-6 gap-4">
-        <FolderGit2 className="h-4 w-4 text-primary" />
-        <h1 className="text-sm font-semibold text-foreground">Code Repository</h1>
-        <div className="ml-auto flex items-center gap-3">
+      <div className="flex-shrink-0 border-b border-border">
+        <div className="flex items-center gap-3 px-3 md:px-6 h-12 md:h-14">
+          <FolderGit2 className="h-4 w-4 text-primary flex-shrink-0" />
+          <h1 className="text-sm font-semibold text-foreground">Repository</h1>
+
+          {/* Desktop: filter pills + search + button inline */}
+          <div className="hidden md:flex items-center gap-3 ml-auto">
+            {isAuthenticated && (
+              <div className="flex items-center gap-1 border border-border rounded-md px-1.5 py-1">
+                <button
+                  onClick={() => setShowMine(false)}
+                  className={`text-xs px-2 py-0.5 rounded transition-colors ${!showMine ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  All Public
+                </button>
+                <button
+                  onClick={() => setShowMine(true)}
+                  className={`text-xs px-2 py-0.5 rounded transition-colors ${showMine ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  Mine
+                </button>
+              </div>
+            )}
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search projects..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-8 h-8 text-sm w-48 bg-background border-border"
+              />
+            </div>
+            {isAuthenticated ? (
+              <Button size="sm" className="h-8 gap-1.5" onClick={() => setShowCreate(true)}>
+                <Plus className="h-3.5 w-3.5" />New Project
+              </Button>
+            ) : (
+              <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={login}>
+                <LogIn className="h-3.5 w-3.5" />Sign in
+              </Button>
+            )}
+          </div>
+
+          {/* Mobile: just the action button */}
+          <div className="md:hidden ml-auto flex items-center gap-2">
+            {isAuthenticated ? (
+              <Button size="sm" className="h-8 gap-1 text-xs" onClick={() => setShowCreate(true)}>
+                <Plus className="h-3.5 w-3.5" />New
+              </Button>
+            ) : (
+              <Button size="sm" variant="outline" className="h-8 gap-1 text-xs" onClick={login}>
+                <LogIn className="h-3.5 w-3.5" />Sign in
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile toolbar row: filter + search */}
+        <div className="md:hidden px-3 pb-2 flex items-center gap-2">
           {isAuthenticated && (
-            <div className="flex items-center gap-2 border border-border rounded-md px-2 py-1">
+            <div className="flex items-center gap-1 border border-border rounded-md px-1 py-0.5">
               <button
                 onClick={() => setShowMine(false)}
-                className={`text-xs px-2 py-0.5 rounded transition-colors ${!showMine ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                className={`text-[11px] px-2 py-0.5 rounded transition-colors ${!showMine ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
               >
-                All Public
+                Public
               </button>
               <button
                 onClick={() => setShowMine(true)}
-                className={`text-xs px-2 py-0.5 rounded transition-colors ${showMine ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                className={`text-[11px] px-2 py-0.5 rounded transition-colors ${showMine ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
               >
-                My Projects
+                Mine
               </button>
             </div>
           )}
-          <div className="relative">
+          <div className="relative flex-1">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
-              placeholder="Search projects..."
+              placeholder="Search..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-8 h-8 text-sm w-48 bg-background border-border"
+              className="pl-8 h-8 text-sm w-full bg-background border-border"
             />
           </div>
-          {isAuthenticated ? (
-            <Button size="sm" className="h-8 gap-1.5" onClick={() => setShowCreate(true)}>
-              <Plus className="h-3.5 w-3.5" />New Project
-            </Button>
-          ) : (
-            <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={login}>
-              <LogIn className="h-3.5 w-3.5" />Sign in
-            </Button>
-          )}
         </div>
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-3 md:p-6">
         <div className="max-w-4xl mx-auto">
           {!isAuthenticated && !isLoading && data?.projects.length === 0 ? (
             <LoginPrompt login={login} />
           ) : isLoading ? (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="bg-card border border-border rounded-lg p-4">
+                <div key={i} className="bg-card border border-border rounded-lg p-3 md:p-4">
                   <div className="flex items-center gap-3">
-                    <Skeleton className="h-8 w-8 rounded" />
+                    <Skeleton className="h-8 w-8 rounded flex-shrink-0" />
                     <div className="flex-1">
                       <Skeleton className="h-4 w-48 mb-2" />
                       <Skeleton className="h-3 w-32" />
                     </div>
-                    <Skeleton className="h-5 w-20" />
+                    <Skeleton className="h-5 w-16" />
                   </div>
                 </div>
               ))}
@@ -198,7 +243,7 @@ export default function ProjectsPage() {
               <h3 className="text-sm font-semibold text-foreground mb-1">
                 {search ? "No matches found" : showMine ? "No projects yet" : "No public projects yet"}
               </h3>
-              <p className="text-xs text-muted-foreground mb-4">
+              <p className="text-xs text-muted-foreground mb-4 px-4">
                 {search ? `No projects match "${search}"` : "Create your first project to get started."}
               </p>
               {isAuthenticated && !search && (
@@ -217,45 +262,39 @@ export default function ProjectsPage() {
                 {filtered.map((p) => (
                   <div
                     key={p.id}
-                    className="bg-card border border-border rounded-lg p-4 flex items-center gap-4 hover:border-primary/40 transition-colors group"
+                    className="bg-card border border-border rounded-lg p-3 md:p-4 flex items-center gap-3 hover:border-primary/40 transition-colors group cursor-pointer"
+                    onClick={() => setLocation(`/projects/${p.id}`)}
                   >
-                    <div className="w-9 h-9 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 md:w-9 md:h-9 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
                       {p.isPublic ? (
                         <Globe className="h-4 w-4 text-green-400" />
                       ) : (
                         <Lock className="h-4 w-4 text-muted-foreground" />
                       )}
                     </div>
-                    <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setLocation(`/projects/${p.id}`)}>
+                    <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{p.title}</p>
                       {p.description && (
                         <p className="text-[11px] text-muted-foreground truncate mt-0.5">{p.description}</p>
                       )}
                       <p className="text-[11px] text-muted-foreground mt-0.5">
                         {formatDistanceToNow(new Date(p.createdAt), { addSuffix: true })}
-                        {p.isPublic ? " · Public" : " · Private"}
+                        {" · "}{p.isPublic ? "Public" : "Private"}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
                       <LanguageBadge language={p.language} />
                       {p.userId === user?.id && (
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="h-7 w-7 text-muted-foreground hover:text-destructive opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity"
                           onClick={(e) => { e.stopPropagation(); setDeleteId(p.id); }}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       )}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={() => setLocation(`/projects/${p.id}`)}
-                      >
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Button>
+                      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground hidden sm:block opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
                   </div>
                 ))}
@@ -267,13 +306,13 @@ export default function ProjectsPage() {
 
       {/* Create Project Dialog */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Create New Project</DialogTitle>
-            <DialogDescription>Save your code snippet as a project. Set it public to share with the community.</DialogDescription>
+            <DialogDescription>Save your code snippet as a project.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs">Project Title *</Label>
                 <Input placeholder="My awesome project" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className="h-8 text-sm" />
@@ -294,7 +333,7 @@ export default function ProjectsPage() {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Code *</Label>
-              <div className="h-48 border border-border rounded-md overflow-hidden">
+              <div className="h-40 md:h-48 border border-border rounded-md overflow-hidden">
                 <CodeEditor value={newCode} language={newLang} onChange={setNewCode} height="100%" />
               </div>
             </div>
@@ -302,16 +341,16 @@ export default function ProjectsPage() {
               <Switch id="public" checked={newPublic} onCheckedChange={setNewPublic} />
               <Label htmlFor="public" className="text-sm cursor-pointer">
                 {newPublic ? (
-                  <span className="flex items-center gap-1.5"><Globe className="h-3.5 w-3.5 text-green-400" />Public — visible to everyone</span>
+                  <span className="flex items-center gap-1.5"><Globe className="h-3.5 w-3.5 text-green-400" />Public</span>
                 ) : (
-                  <span className="flex items-center gap-1.5"><Lock className="h-3.5 w-3.5 text-muted-foreground" />Private — only you can see it</span>
+                  <span className="flex items-center gap-1.5"><Lock className="h-3.5 w-3.5 text-muted-foreground" />Private</span>
                 )}
               </Label>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
-            <Button onClick={handleCreate} disabled={createProject.isPending || !newTitle.trim() || !newCode.trim()} className="gap-1.5">
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => setShowCreate(false)} className="w-full sm:w-auto">Cancel</Button>
+            <Button onClick={handleCreate} disabled={createProject.isPending || !newTitle.trim() || !newCode.trim()} className="gap-1.5 w-full sm:w-auto">
               <Plus className="h-3.5 w-3.5" />
               {createProject.isPending ? "Creating..." : "Create Project"}
             </Button>
@@ -321,7 +360,7 @@ export default function ProjectsPage() {
 
       {/* Delete confirm */}
       <AlertDialog open={deleteId !== null} onOpenChange={(open) => !open && setDeleteId(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="mx-4 max-w-sm md:max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete project?</AlertDialogTitle>
             <AlertDialogDescription>This cannot be undone. The project and all its code will be permanently deleted.</AlertDialogDescription>
