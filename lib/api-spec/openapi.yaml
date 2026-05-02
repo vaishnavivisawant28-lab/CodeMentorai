@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: analyses
+    description: Code analysis sessions
+  - name: openai
+    description: AI streaming endpoints
 paths:
   /healthz:
     get:
@@ -24,6 +28,139 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /analyses:
+    get:
+      operationId: listAnalyses
+      tags: [analyses]
+      summary: List all analyses
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of analyses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisList"
+    post:
+      operationId: createAnalysis
+      tags: [analyses]
+      summary: Create a new code analysis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAnalysisBody"
+      responses:
+        "201":
+          description: Created analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+
+  /analyses/{id}:
+    get:
+      operationId: getAnalysis
+      tags: [analyses]
+      summary: Get a single analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteAnalysis
+      tags: [analyses]
+      summary: Delete an analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /analyses/stats/summary:
+    get:
+      operationId: getAnalysisStats
+      tags: [analyses]
+      summary: Get analysis statistics summary
+      responses:
+        "200":
+          description: Stats summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisStats"
+
+  /analyses/recent:
+    get:
+      operationId: getRecentAnalyses
+      tags: [analyses]
+      summary: Get the most recent analyses
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 5
+      responses:
+        "200":
+          description: Recent analyses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisList"
+
+  /openai/analyses/{id}/analyze:
+    post:
+      operationId: streamAnalysis
+      tags: [openai]
+      summary: Stream AI analysis for a code snippet (SSE)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StreamAnalysisBody"
+      responses:
+        "200":
+          description: SSE stream of analysis content
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +171,107 @@ components:
       required:
         - status
 
+    Analysis:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        code:
+          type: string
+        language:
+          type: string
+        explanation:
+          type: string
+          nullable: true
+        issues:
+          type: string
+          nullable: true
+        optimizations:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [pending, analyzing, completed, failed]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - code
+        - language
+        - status
+        - createdAt
+        - updatedAt
+
+    AnalysisList:
+      type: object
+      properties:
+        analyses:
+          type: array
+          items:
+            $ref: "#/components/schemas/Analysis"
+        total:
+          type: integer
+      required:
+        - analyses
+        - total
+
+    CreateAnalysisBody:
+      type: object
+      properties:
+        title:
+          type: string
+        code:
+          type: string
+        language:
+          type: string
+      required:
+        - title
+        - code
+        - language
+
+    StreamAnalysisBody:
+      type: object
+      properties:
+        focusArea:
+          type: string
+          enum: [all, explanation, issues, optimizations]
+          default: all
+      required:
+        - focusArea
+
+    AnalysisStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        completed:
+          type: integer
+        pending:
+          type: integer
+        byLanguage:
+          type: array
+          items:
+            type: object
+            properties:
+              language:
+                type: string
+              count:
+                type: integer
+            required:
+              - language
+              - count
+        recentCount:
+          type: integer
+      required:
+        - total
+        - completed
+        - pending
+        - byLanguage
+        - recentCount

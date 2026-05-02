@@ -5,18 +5,30 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  Analysis,
+  AnalysisList,
+  AnalysisStats,
+  CreateAnalysisBody,
+  GetRecentAnalysesParams,
+  HealthStatus,
+  ListAnalysesParams,
+  StreamAnalysisBody,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +111,613 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List all analyses
+ */
+export const getListAnalysesUrl = (params?: ListAnalysesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/analyses?${stringifiedParams}`
+    : `/api/analyses`;
+};
+
+export const listAnalyses = async (
+  params?: ListAnalysesParams,
+  options?: RequestInit,
+): Promise<AnalysisList> => {
+  return customFetch<AnalysisList>(getListAnalysesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAnalysesQueryKey = (params?: ListAnalysesParams) => {
+  return [`/api/analyses`, ...(params ? [params] : [])] as const;
+};
+
+export const getListAnalysesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAnalyses>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListAnalysesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAnalyses>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAnalysesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listAnalyses>>> = ({
+    signal,
+  }) => listAnalyses(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAnalyses>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAnalysesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAnalyses>>
+>;
+export type ListAnalysesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all analyses
+ */
+
+export function useListAnalyses<
+  TData = Awaited<ReturnType<typeof listAnalyses>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListAnalysesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAnalyses>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAnalysesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new code analysis
+ */
+export const getCreateAnalysisUrl = () => {
+  return `/api/analyses`;
+};
+
+export const createAnalysis = async (
+  createAnalysisBody: CreateAnalysisBody,
+  options?: RequestInit,
+): Promise<Analysis> => {
+  return customFetch<Analysis>(getCreateAnalysisUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createAnalysisBody),
+  });
+};
+
+export const getCreateAnalysisMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAnalysis>>,
+    TError,
+    { data: BodyType<CreateAnalysisBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createAnalysis>>,
+  TError,
+  { data: BodyType<CreateAnalysisBody> },
+  TContext
+> => {
+  const mutationKey = ["createAnalysis"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createAnalysis>>,
+    { data: BodyType<CreateAnalysisBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createAnalysis(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateAnalysisMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createAnalysis>>
+>;
+export type CreateAnalysisMutationBody = BodyType<CreateAnalysisBody>;
+export type CreateAnalysisMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new code analysis
+ */
+export const useCreateAnalysis = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAnalysis>>,
+    TError,
+    { data: BodyType<CreateAnalysisBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createAnalysis>>,
+  TError,
+  { data: BodyType<CreateAnalysisBody> },
+  TContext
+> => {
+  return useMutation(getCreateAnalysisMutationOptions(options));
+};
+
+/**
+ * @summary Get a single analysis
+ */
+export const getGetAnalysisUrl = (id: number) => {
+  return `/api/analyses/${id}`;
+};
+
+export const getAnalysis = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Analysis> => {
+  return customFetch<Analysis>(getGetAnalysisUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAnalysisQueryKey = (id: number) => {
+  return [`/api/analyses/${id}`] as const;
+};
+
+export const getGetAnalysisQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAnalysis>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAnalysis>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAnalysisQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAnalysis>>> = ({
+    signal,
+  }) => getAnalysis(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAnalysis>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAnalysisQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAnalysis>>
+>;
+export type GetAnalysisQueryError = ErrorType<void>;
+
+/**
+ * @summary Get a single analysis
+ */
+
+export function useGetAnalysis<
+  TData = Awaited<ReturnType<typeof getAnalysis>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAnalysis>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAnalysisQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Delete an analysis
+ */
+export const getDeleteAnalysisUrl = (id: number) => {
+  return `/api/analyses/${id}`;
+};
+
+export const deleteAnalysis = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteAnalysisUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteAnalysisMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAnalysis>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAnalysis>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteAnalysis"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAnalysis>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteAnalysis(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAnalysisMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAnalysis>>
+>;
+
+export type DeleteAnalysisMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete an analysis
+ */
+export const useDeleteAnalysis = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAnalysis>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAnalysis>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteAnalysisMutationOptions(options));
+};
+
+/**
+ * @summary Get analysis statistics summary
+ */
+export const getGetAnalysisStatsUrl = () => {
+  return `/api/analyses/stats/summary`;
+};
+
+export const getAnalysisStats = async (
+  options?: RequestInit,
+): Promise<AnalysisStats> => {
+  return customFetch<AnalysisStats>(getGetAnalysisStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAnalysisStatsQueryKey = () => {
+  return [`/api/analyses/stats/summary`] as const;
+};
+
+export const getGetAnalysisStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAnalysisStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAnalysisStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAnalysisStatsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAnalysisStats>>
+  > = ({ signal }) => getAnalysisStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAnalysisStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAnalysisStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAnalysisStats>>
+>;
+export type GetAnalysisStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get analysis statistics summary
+ */
+
+export function useGetAnalysisStats<
+  TData = Awaited<ReturnType<typeof getAnalysisStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAnalysisStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAnalysisStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get the most recent analyses
+ */
+export const getGetRecentAnalysesUrl = (params?: GetRecentAnalysesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/analyses/recent?${stringifiedParams}`
+    : `/api/analyses/recent`;
+};
+
+export const getRecentAnalyses = async (
+  params?: GetRecentAnalysesParams,
+  options?: RequestInit,
+): Promise<AnalysisList> => {
+  return customFetch<AnalysisList>(getGetRecentAnalysesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRecentAnalysesQueryKey = (
+  params?: GetRecentAnalysesParams,
+) => {
+  return [`/api/analyses/recent`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetRecentAnalysesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRecentAnalyses>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetRecentAnalysesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRecentAnalyses>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetRecentAnalysesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getRecentAnalyses>>
+  > = ({ signal }) => getRecentAnalyses(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRecentAnalyses>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRecentAnalysesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRecentAnalyses>>
+>;
+export type GetRecentAnalysesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get the most recent analyses
+ */
+
+export function useGetRecentAnalyses<
+  TData = Awaited<ReturnType<typeof getRecentAnalyses>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetRecentAnalysesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRecentAnalyses>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRecentAnalysesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Stream AI analysis for a code snippet (SSE)
+ */
+export const getStreamAnalysisUrl = (id: number) => {
+  return `/api/openai/analyses/${id}/analyze`;
+};
+
+export const streamAnalysis = async (
+  id: number,
+  streamAnalysisBody: StreamAnalysisBody,
+  options?: RequestInit,
+): Promise<string> => {
+  return customFetch<string>(getStreamAnalysisUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(streamAnalysisBody),
+  });
+};
+
+export const getStreamAnalysisMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof streamAnalysis>>,
+    TError,
+    { id: number; data: BodyType<StreamAnalysisBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof streamAnalysis>>,
+  TError,
+  { id: number; data: BodyType<StreamAnalysisBody> },
+  TContext
+> => {
+  const mutationKey = ["streamAnalysis"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof streamAnalysis>>,
+    { id: number; data: BodyType<StreamAnalysisBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return streamAnalysis(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StreamAnalysisMutationResult = NonNullable<
+  Awaited<ReturnType<typeof streamAnalysis>>
+>;
+export type StreamAnalysisMutationBody = BodyType<StreamAnalysisBody>;
+export type StreamAnalysisMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Stream AI analysis for a code snippet (SSE)
+ */
+export const useStreamAnalysis = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof streamAnalysis>>,
+    TError,
+    { id: number; data: BodyType<StreamAnalysisBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof streamAnalysis>>,
+  TError,
+  { id: number; data: BodyType<StreamAnalysisBody> },
+  TContext
+> => {
+  return useMutation(getStreamAnalysisMutationOptions(options));
+};

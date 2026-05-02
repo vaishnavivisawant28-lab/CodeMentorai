@@ -8,3 +8,73 @@
 export interface HealthStatus {
   status: string;
 }
+
+export type AnalysisStatus =
+  (typeof AnalysisStatus)[keyof typeof AnalysisStatus];
+
+export const AnalysisStatus = {
+  pending: "pending",
+  analyzing: "analyzing",
+  completed: "completed",
+  failed: "failed",
+} as const;
+
+export interface Analysis {
+  id: number;
+  title: string;
+  code: string;
+  language: string;
+  explanation?: string | null;
+  issues?: string | null;
+  optimizations?: string | null;
+  status: AnalysisStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AnalysisList {
+  analyses: Analysis[];
+  total: number;
+}
+
+export interface CreateAnalysisBody {
+  title: string;
+  code: string;
+  language: string;
+}
+
+export type StreamAnalysisBodyFocusArea =
+  (typeof StreamAnalysisBodyFocusArea)[keyof typeof StreamAnalysisBodyFocusArea];
+
+export const StreamAnalysisBodyFocusArea = {
+  all: "all",
+  explanation: "explanation",
+  issues: "issues",
+  optimizations: "optimizations",
+} as const;
+
+export interface StreamAnalysisBody {
+  focusArea: StreamAnalysisBodyFocusArea;
+}
+
+export type AnalysisStatsByLanguageItem = {
+  language: string;
+  count: number;
+};
+
+export interface AnalysisStats {
+  total: number;
+  completed: number;
+  pending: number;
+  byLanguage: AnalysisStatsByLanguageItem[];
+  recentCount: number;
+}
+
+export type ListAnalysesParams = {
+  limit?: number;
+  offset?: number;
+};
+
+export type GetRecentAnalysesParams = {
+  limit?: number;
+};

@@ -14,3 +14,126 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List all analyses
+ */
+export const listAnalysesQueryLimitDefault = 20;
+export const listAnalysesQueryOffsetDefault = 0;
+
+export const ListAnalysesQueryParams = zod.object({
+  limit: zod.coerce.number().default(listAnalysesQueryLimitDefault),
+  offset: zod.coerce.number().default(listAnalysesQueryOffsetDefault),
+});
+
+export const ListAnalysesResponse = zod.object({
+  analyses: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      code: zod.string(),
+      language: zod.string(),
+      explanation: zod.string().nullish(),
+      issues: zod.string().nullish(),
+      optimizations: zod.string().nullish(),
+      status: zod.enum(["pending", "analyzing", "completed", "failed"]),
+      createdAt: zod.coerce.date(),
+      updatedAt: zod.coerce.date(),
+    }),
+  ),
+  total: zod.number(),
+});
+
+/**
+ * @summary Create a new code analysis
+ */
+export const CreateAnalysisBody = zod.object({
+  title: zod.string(),
+  code: zod.string(),
+  language: zod.string(),
+});
+
+/**
+ * @summary Get a single analysis
+ */
+export const GetAnalysisParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetAnalysisResponse = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  code: zod.string(),
+  language: zod.string(),
+  explanation: zod.string().nullish(),
+  issues: zod.string().nullish(),
+  optimizations: zod.string().nullish(),
+  status: zod.enum(["pending", "analyzing", "completed", "failed"]),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete an analysis
+ */
+export const DeleteAnalysisParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Get analysis statistics summary
+ */
+export const GetAnalysisStatsResponse = zod.object({
+  total: zod.number(),
+  completed: zod.number(),
+  pending: zod.number(),
+  byLanguage: zod.array(
+    zod.object({
+      language: zod.string(),
+      count: zod.number(),
+    }),
+  ),
+  recentCount: zod.number(),
+});
+
+/**
+ * @summary Get the most recent analyses
+ */
+export const getRecentAnalysesQueryLimitDefault = 5;
+
+export const GetRecentAnalysesQueryParams = zod.object({
+  limit: zod.coerce.number().default(getRecentAnalysesQueryLimitDefault),
+});
+
+export const GetRecentAnalysesResponse = zod.object({
+  analyses: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      code: zod.string(),
+      language: zod.string(),
+      explanation: zod.string().nullish(),
+      issues: zod.string().nullish(),
+      optimizations: zod.string().nullish(),
+      status: zod.enum(["pending", "analyzing", "completed", "failed"]),
+      createdAt: zod.coerce.date(),
+      updatedAt: zod.coerce.date(),
+    }),
+  ),
+  total: zod.number(),
+});
+
+/**
+ * @summary Stream AI analysis for a code snippet (SSE)
+ */
+export const StreamAnalysisParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const streamAnalysisBodyFocusAreaDefault = `all`;
+
+export const StreamAnalysisBody = zod.object({
+  focusArea: zod
+    .enum(["all", "explanation", "issues", "optimizations"])
+    .default(streamAnalysisBodyFocusAreaDefault),
+});
